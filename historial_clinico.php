@@ -1,170 +1,85 @@
 <?php
-require "conexion_bd.php";
+session_start();
 
-// Temporal: con login, este número saldrá del usuario que inició sesión
-$idCliente = 1;
-
-// 1. Filtros que llegan por la URL
-$filtroMascota = isset($_GET['mascota']) ? (int) $_GET['mascota'] : 0;
-$filtroVet     = isset($_GET['veterinario']) ? (int) $_GET['veterinario'] : 0;
-$orden = (isset($_GET['fecha']) && $_GET['fecha'] === 'antiguas') ? 'ASC' : 'DESC';
-
-// 2. Opciones del filtro Mascota (solo las del cliente)
-$stmt = $conexion->prepare("SELECT idmascota, nombre FROM mascota WHERE Cliente_idCliente = ? ORDER BY nombre");
-$stmt->bind_param("i", $idCliente);
-$stmt->execute();
-$mascotas = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
-
-// 3. Opciones del filtro Veterinario
-$veterinarios = $conexion->query(
-    "SELECT v.idveterinario, u.nombre
-     FROM veterinario v
-     JOIN usuario u ON v.usuario_id_usuario = u.id_usuario
-     ORDER BY u.nombre"
-)->fetch_all(MYSQLI_ASSOC);
-
-// 4. Consulta del historial (la de tu script, con la fecha de la CITA)
-$sql = "SELECT 
-            c.fecha_hora AS fecha_cita,
-            m.nombre AS nombre_mascota,
-            m.peso,
-            raz.nombre_raza,
-            u_vet.nombre AS medico_tratante,
-            h.receta_cuidados,
-            h.vacunas_desparasitantes
-        FROM Historial_Medico h
-        JOIN cita c ON h.cita_idcita = c.idcita
-        JOIN mascota m ON c.mascota_idmascota = m.idmascota
-        JOIN raza raz ON m.raza_idraza = raz.idraza
-        JOIN veterinario v ON h.veterinario_idveterinario = v.idveterinario
-        JOIN usuario u_vet ON v.usuario_id_usuario = u_vet.id_usuario
-        WHERE m.Cliente_idCliente = ?";
-
-$tipos  = "i";
-$params = [$idCliente];
-
-if ($filtroMascota > 0) {
-    $sql .= " AND m.idmascota = ?";
-    $tipos .= "i";
-    $params[] = $filtroMascota;
-}
-if ($filtroVet > 0) {
-    $sql .= " AND h.veterinario_idveterinario = ?";
-    $tipos .= "i";
-    $params[] = $filtroVet;
+if (($_GET['formato'] ?? '') !== 'json') {
+    header('Location: historial_clinico.html');
+    exit;
 }
 
-$sql .= " ORDER BY c.fecha_hora $orden";
+header('Content-Type: application/json; charset=utf-8');
 
-$stmt = $conexion->prepare($sql);
-$stmt->bind_param($tipos, ...$params);
-$stmt->execute();
-$historial = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
-?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HelpPets - Historial Clínico</title>
-    <link rel="stylesheet" href="estilos/historial_clinico.css">
-</head>
-<body class="bg-pattern">
+if (empty($_SESSION['id_cliente']) || ($_SESSION['rol'] ?? '') !== 'Cliente') {
+    http_response_code(401);
+    echo json_encode(['error' => 'Debes iniciar sesión como cliente para consultar el historial.']);
+    exit;
+}
 
-    <!-- Contenedor principal estilo ventana de navegador -->
-    <div class="web-page-container">
+require 'conexion_bd.php';
 
-        <!-- Barra de Dirección de Navegador simulada -->
-        <div class="browser-address-bar">
-            <span class="browser-dots"></span>
-            <span class="browser-url">https://historialcitas.com</span>
-        </div>
+$idCliente = (int) $_SESSION['id_cliente'];
+$sql = "
+    SELECT
+        c.idcita,
+        c.fecha_hora,
+        c.tipo_servicio,
+        c.estado,
+        c.motivo,
+        m.nombre AS nombre_mascota,
+        (
+            SELECT h.receta_cuidados
+            FROM Historial_Medico h
+            WHERE h.cita_idcita = c.idcita
+            ORDER BY h.fecha_hora DESC
+            LIMIT 1
+        ) AS tratamiento,
+        (
+            SELECT h.vacunas_desparasitantes
+            FROM Historial_Medico h
+            WHERE h.cita_idcita = c.idcita
+            ORDER BY h.fecha_hora DESC
+            LIMIT 1
+        ) AS vacunas_desparasitantes,
+        COALESCE(
+            (
+                SELECT u.nombre
+                FROM Historial_Medico h
+                JOIN veterinario v ON v.idveterinario = h.veterinario_idveterinario
+                JOIN usuario u ON u.id_usuario = v.usuario_id_usuario
+                WHERE h.cita_idcita = c.idcita
+                ORDER BY h.fecha_hora DESC
+                LIMIT 1
+            ),
+            (
+                SELECT u.nombre
+                FROM veterinario v
+                JOIN usuario u ON u.id_usuario = v.usuario_id_usuario
+                WHERE v.idveterinario = c.veterinario_idveterinario
+                LIMIT 1
+            )
+        ) AS medico_tratante,
+        (
+            SELECT MIN(c2.fecha_hora)
+            FROM cita c2
+            WHERE c2.mascota_idmascota = c.mascota_idmascota
+              AND c2.fecha_hora > c.fecha_hora
+              AND LOWER(c2.estado) NOT IN ('cancelada', 'cancelado')
+        ) AS proxima_cita
+    FROM cita c
+    JOIN mascota m ON m.idmascota = c.mascota_idmascota
+    WHERE m.Cliente_idCliente = ?
+    ORDER BY c.fecha_hora DESC, c.idcita DESC
+";
 
-        <!-- Cabecera superior con el Botón "Volver al panel" -->
-        <div class="top-action-bar">
-            <a href="panel_cliente.php" class="btn-volver-panel">Volver al panel</a>
-        </div>
+try {
+    $stmt = $conexion->prepare($sql);
+    $stmt->bind_param('i', $idCliente);
+    $stmt->execute();
+    $historial = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
 
-        <!-- Título principal -->
-        <header class="title-bar">
-            <h1 class="main-title">HISTORIAL CLINICO</h1>
-        </header>
-
-        <!-- Contenido principal con la tabla de historial -->
-        <main class="main-content">
-            <div class="table-container">
-
-                <form method="GET" action="historial_clinico.php">
-                <table class="clinical-table">
-                    <thead>
-                        <tr>
-                            <th>
-                                MASCOTA
-                                <select name="mascota" class="filter-select" aria-label="Filtrar por Mascota" onchange="this.form.submit()">
-                                    <option value="">▼ Todas</option>
-                                    <?php foreach ($mascotas as $m) { ?>
-                                        <option value="<?= $m['idmascota'] ?>" <?= $m['idmascota'] == $filtroMascota ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($m['nombre']) ?>
-                                        </option>
-                                    <?php } ?>
-                                </select>
-                            </th>
-                            <th>
-                                FECHA
-                                <select name="fecha" class="filter-select" aria-label="Filtrar por Fecha" onchange="this.form.submit()">
-                                    <option value="recientes" <?= $orden === 'DESC' ? 'selected' : '' ?>>Más recientes</option>
-                                    <option value="antiguas"  <?= $orden === 'ASC'  ? 'selected' : '' ?>>Más antiguas</option>
-                                </select>
-                            </th>
-                            <th>
-                                receta y cuidados
-                            </th>
-                            <th>
-                                Vacunas y desparasitantes
-                            </th>
-                            <th>
-                                Veterinario
-                                <select name="veterinario" class="filter-select" aria-label="Filtrar por Veterinario" onchange="this.form.submit()">
-                                    <option value="">▼ Todos</option>
-                                    <?php foreach ($veterinarios as $v) { ?>
-                                        <option value="<?= $v['idveterinario'] ?>" <?= $v['idveterinario'] == $filtroVet ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($v['nombre']) ?>
-                                        </option>
-                                    <?php } ?>
-                                </select>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (count($historial) === 0) { ?>
-                            <tr>
-                                <td colspan="5">No hay registros en el historial clínico con esos filtros.</td>
-                            </tr>
-                        <?php } else { ?>
-                            <?php foreach ($historial as $h) { ?>
-                            <tr>
-                                <td class="data-sample">
-                                    <?= htmlspecialchars($h['nombre_mascota']) ?>,
-                                    <?= htmlspecialchars($h['nombre_raza']) ?>,
-                                    <?= $h['peso'] !== null ? $h['peso'] . ' kg' : 'peso sin registrar' ?>
-                                </td>
-                                <td class="data-sample"><?= date("d/m/Y H:i", strtotime($h['fecha_cita'])) ?></td>
-                                <td><?= htmlspecialchars($h['receta_cuidados']) ?></td>
-                                <td><?= htmlspecialchars($h['vacunas_desparasitantes'] ?? '—') ?></td>
-                                <td><?= htmlspecialchars($h['medico_tratante']) ?></td>
-                            </tr>
-                            <?php } ?>
-                        <?php } ?>
-                    </tbody>
-                </table>
-                </form>
-
-            </div>
-        </main>
-
-    </div>
-
-</body>
-</html>
+    echo json_encode($historial, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+} catch (mysqli_sql_exception $exception) {
+    error_log('Error al consultar el historial clínico: ' . $exception->getMessage());
+    http_response_code(500);
+    echo json_encode(['error' => 'No fue posible consultar el historial clínico.']);
+}

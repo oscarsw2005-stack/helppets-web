@@ -29,7 +29,7 @@
 .site-nav {
     display: flex;
     align-items: center;
-    gap: 24px;
+    gap: 12px;
 }
 
 .nav-link {
@@ -85,6 +85,10 @@
 .button-secondary:hover {
     background: #fff;
     box-shadow: 0 7px 18px rgba(15, 54, 117, 0.1);
+}
+
+.site-nav .button {
+    white-space: nowrap;
 }
 
 .hero {
@@ -404,16 +408,16 @@
     }
 
     .site-nav {
-        gap: 12px;
+        gap: 8px;
     }
 
     .site-nav .nav-link {
         display: none;
     }
 
-    .button-outline {
+    .site-nav .button {
         min-height: 40px;
-        padding: 8px 12px;
+        padding: 8px 10px;
         font-size: 12px;
     }
 

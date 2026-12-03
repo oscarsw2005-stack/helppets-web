@@ -18,6 +18,9 @@
       <i data-lucide="user" class="user-icon"></i>
       <h1>Inicio de Sesión</h1>
     </div>
+    <a href="landingpage.html" class="home-button" aria-label="Volver a la página de inicio" title="Volver a la página de inicio">
+      <i data-lucide="house" aria-hidden="true"></i>
+    </a>
   </header>
 
   <!-- Contenido principal -->
@@ -35,8 +38,11 @@
       <!-- Formulario -->
       <div class="login-card">
         <h2 class="card-title">Iniciar Sesión</h2>
+        <p class="login-context" id="appointment-login-note" hidden>
+          Inicia sesión con tu cuenta de cliente para continuar con la solicitud de cita.
+        </p>
 
-        <form action="panel_cliente.html" method="get" class="login-form">
+        <form action="login.php" method="post" class="login-form">
 
           <div class="form-group">
             <label for="documento">Documento:</label>
@@ -62,8 +68,8 @@
           </div>
 
           <div class="links-group">
-            <a href="registrar_usuario.html" class="link-left">
-              Registrar usuario
+            <a href="registrar_usuario.php?tipo=cliente" class="link-left">
+              Crear cuenta
             </a>
 
             <a href="validacion_cuenta.html" class="link-right">
@@ -91,6 +97,9 @@
 
   <script>
     lucide.createIcons();
+    if (new URLSearchParams(window.location.search).get("flujo") === "cita") {
+      document.getElementById("appointment-login-note").hidden = false;
+    }
   </script>
 
 </body>

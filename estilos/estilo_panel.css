@@ -344,3 +344,220 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+.dashboard-layout {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.dashboard-layout > .dashboard-container {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    max-width: 1240px;
+    margin: 0 auto;
+}
+
+.dashboard-view-frame {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: min(760px, calc(100vh - 150px));
+    background: #fff;
+    border: 0;
+}
+
+.dashboard-view-frame[hidden] {
+    display: none;
+}
+
+.dashboard-container[hidden] {
+    display: none;
+}
+
+.sidebar-toggle {
+    z-index: 1;
+    display: inline-flex;
+    flex: 0 0 42px;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 10px;
+    font-size: 1.3rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.sidebar-toggle:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.sidebar-toggle:focus-visible,
+.dashboard-side-link:focus-visible {
+    outline: 3px solid #8ce0ff;
+    outline-offset: 3px;
+}
+
+.dashboard-sidebar {
+    display: flex;
+    flex: 0 0 260px;
+    flex-direction: column;
+    gap: 18px;
+    width: 260px;
+    padding: 24px 15px;
+    overflow: hidden;
+    color: #fff;
+    background: linear-gradient(180deg, #063a83 0%, #0756a8 72%, #087c91 100%);
+    box-shadow: 4px 0 18px rgba(0, 45, 110, 0.12);
+    transition: width 0.25s ease, flex-basis 0.25s ease, padding 0.25s ease, opacity 0.2s ease;
+}
+
+.dashboard-sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #fff;
+    font-size: 1.08rem;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.dashboard-sidebar-brand img {
+    width: 44px;
+    height: 44px;
+    padding: 4px;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 13px;
+}
+
+.sidebar-heading {
+    margin: 14px 8px 0;
+    color: #b7dcf8;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.dashboard-side-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dashboard-side-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 46px;
+    padding: 10px 11px;
+    color: #eef8ff;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.dashboard-side-link:hover,
+.dashboard-side-link[aria-current="page"] {
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+.dashboard-side-link:hover {
+    transform: translateX(2px);
+}
+
+.dashboard-side-link svg {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    color: #8ce0ff;
+}
+
+.dashboard-side-link.logout-link {
+    margin-top: auto;
+    color: #ffe6e8;
+    background: rgba(217, 67, 83, 0.18);
+}
+
+body.sidebar-collapsed .dashboard-sidebar {
+    flex-basis: 0;
+    width: 0;
+    padding-right: 0;
+    padding-left: 0;
+    opacity: 0;
+    visibility: hidden;
+}
+
+.sidebar-backdrop {
+    display: none;
+}
+
+@media (max-width: 760px) {
+    .navbar {
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+        min-height: 72px;
+        padding: 10px 14px;
+    }
+
+    .navbar-brand {
+        min-width: 0;
+        font-size: 0.88rem;
+    }
+
+    .navbar-brand span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .dashboard-sidebar {
+        position: fixed;
+        z-index: 20;
+        top: 72px;
+        bottom: 0;
+        left: 0;
+        width: min(82vw, 300px);
+        overflow-y: auto;
+        transition: transform 0.25s ease, visibility 0.25s ease;
+    }
+
+    body.sidebar-collapsed .dashboard-sidebar {
+        flex-basis: min(82vw, 300px);
+        width: min(82vw, 300px);
+        padding: 24px 15px;
+        opacity: 1;
+        visibility: hidden;
+        transform: translateX(-105%);
+    }
+
+    .sidebar-backdrop {
+        position: fixed;
+        z-index: 15;
+        inset: 72px 0 0;
+        display: block;
+        background: rgba(10, 28, 52, 0.38);
+        border: 0;
+    }
+
+    body.sidebar-collapsed .sidebar-backdrop {
+        display: none;
+    }
+
+    .dashboard-layout > .dashboard-container {
+        width: 100%;
+        padding: 20px 16px 28px;
+    }
+}

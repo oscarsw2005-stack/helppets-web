@@ -4,30 +4,60 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Control (Dashboard) - Veterinaria</title>
-    <link rel="stylesheet" href="estilos_dashboard.css">
     <link rel="stylesheet" href="estilos/estilo_panel.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
 
     <!-- Barra Superior -->
     <header class="navbar">
+        <button class="sidebar-toggle" type="button" aria-controls="panel-sidebar" aria-expanded="true" aria-label="Ocultar menú lateral">
+            <span aria-hidden="true">☰</span>
+        </button>
         <div class="navbar-brand">
-            <i class="fa-solid fa-star"></i>
+            <i data-lucide="star" aria-hidden="true"></i>
             <span>Panel de Control (Dashboard) - Opciones de Administrador</span>
-        </div>
-        <div class="navbar-actions">
-            <a href="opciones_administrador.html" class="nav-btn btn-back">
-                <i class="fa-solid fa-arrow-left"></i>
-                <span>Volver</span>
-            </a>
-            <a href="logout.php" class="nav-btn btn-logout-top">
-                <span>Cerrar sesión</span>
-            </a>
         </div>
     </header>
 
+    <div class="dashboard-layout">
+        <button class="sidebar-backdrop" type="button" aria-label="Cerrar menú lateral"></button>
+        <aside class="dashboard-sidebar" id="panel-sidebar" aria-label="Menú de administración">
+            <a class="dashboard-sidebar-brand" href="opciones_administrador.php">
+                <img src="estilos/logo.png" alt="">
+                <span>HelpPets</span>
+            </a>
+            <p class="sidebar-heading">Administración</p>
+            <nav class="dashboard-side-nav">
+                <a href="panel_control.html" class="dashboard-side-link" aria-current="page">
+                    <i data-lucide="layout-dashboard" aria-hidden="true"></i>
+                    <span>Panel de control</span>
+                </a>
+                <a href="opc_regis_nuv_emple.php" class="dashboard-side-link">
+                    <i data-lucide="user-round-plus" aria-hidden="true"></i>
+                    <span>Registrar empleado</span>
+                </a>
+                <a href="gestion_roles.html" class="dashboard-side-link">
+                    <i data-lucide="users-round" aria-hidden="true"></i>
+                    <span>Gestión de roles</span>
+                </a>
+                <a href="reportes.html" class="dashboard-side-link">
+                    <i data-lucide="chart-no-axes-column-increasing" aria-hidden="true"></i>
+                    <span>Reportes</span>
+                </a>
+                <a href="horarios.html" class="dashboard-side-link">
+                    <i data-lucide="calendar-clock" aria-hidden="true"></i>
+                    <span>Horarios</span>
+                </a>
+                <a href="logout.php" class="dashboard-side-link logout-link">
+                    <i data-lucide="log-out" aria-hidden="true"></i>
+                    <span>Cerrar sesión</span>
+                </a>
+            </nav>
+        </aside>
+
     <!-- Contenido Principal -->
-    <main class="dashboard-container">
+    <main class="dashboard-container" id="dashboard-home-view">
 
         <!-- Logo y Título de Sección -->
         <section class="dashboard-header">
@@ -165,6 +195,8 @@
         </section>
 
     </main>
+    <iframe class="dashboard-view-frame" id="dashboard-view-frame" title="Contenido del panel" hidden></iframe>
+    </div>
 
     <!-- Pie de Página -->
     <footer class="footer">
@@ -172,5 +204,75 @@
         <p>© 2023 Veterinaria. Todos los derechos reservados.</p>
     </footer>
 
+<script>
+    lucide.createIcons();
+
+    const sidebarToggle = document.querySelector(".sidebar-toggle");
+    const sidebarBackdrop = document.querySelector(".sidebar-backdrop");
+    const homeView = document.getElementById("dashboard-home-view");
+    const contentFrame = document.getElementById("dashboard-view-frame");
+    const panelLinks = Array.from(document.querySelectorAll(".dashboard-side-link:not(.logout-link)"));
+
+    function showDashboardHome() {
+        homeView.hidden = false;
+        contentFrame.hidden = true;
+        contentFrame.removeAttribute("src");
+        panelLinks.forEach(function (link) {
+            link.removeAttribute("aria-current");
+        });
+        document.querySelector('.dashboard-side-link[href="panel_control.html"]').setAttribute("aria-current", "page");
+    }
+
+    function openDashboardView(link) {
+        if (new URL(link.href, window.location.href).pathname === window.location.pathname) {
+            showDashboardHome();
+            return;
+        }
+
+        homeView.hidden = true;
+        contentFrame.hidden = false;
+        contentFrame.title = link.textContent.trim();
+        contentFrame.src = link.href;
+        panelLinks.forEach(function (panelLink) {
+            if (panelLink === link) {
+                panelLink.setAttribute("aria-current", "page");
+            } else {
+                panelLink.removeAttribute("aria-current");
+            }
+        });
+    }
+
+    panelLinks.forEach(function (link) {
+        link.addEventListener("click", function (event) {
+            event.preventDefault();
+            openDashboardView(link);
+            if (window.matchMedia("(max-width: 760px)").matches) {
+                setSidebarCollapsed(true);
+            }
+        });
+    });
+
+    function setSidebarCollapsed(collapsed) {
+        document.body.classList.toggle("sidebar-collapsed", collapsed);
+        sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+        sidebarToggle.setAttribute("aria-label", collapsed ? "Mostrar menú lateral" : "Ocultar menú lateral");
+    }
+
+    if (window.matchMedia("(max-width: 760px)").matches) {
+        setSidebarCollapsed(true);
+    }
+
+    sidebarToggle.addEventListener("click", function () {
+        setSidebarCollapsed(!document.body.classList.contains("sidebar-collapsed"));
+    });
+    sidebarBackdrop.addEventListener("click", function () {
+        setSidebarCollapsed(true);
+    });
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            setSidebarCollapsed(true);
+        }
+    });
+</script>
 </body>
 </html>

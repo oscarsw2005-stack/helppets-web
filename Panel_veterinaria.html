@@ -4,19 +4,33 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel Veterinaria</title>
+    <link rel="stylesheet" href="estilos/panel_veterinaria.css">
 </head>
 <body>
-    <header>
+    <header class="vet-topbar">
+        <button class="sidebar-toggle" type="button" aria-controls="panel-sidebar" aria-expanded="true" aria-label="Ocultar menú lateral">
+            <span aria-hidden="true">☰</span>
+        </button>
         <button type="button" aria-label="Buscar">🔍</button>
-        <img src="logo.png" alt="Logo veterinaria">
         <h1>Panel Veterinario</h1>
         <span>Dr. Brayan Cabrejo</span>
-        <form action="logout.php" method="post">
-            <button type="submit">Cerrar Sesión</button>
-        </form>
     </header>
-<main>
-    <section>
+<div class="vet-layout">
+    <button class="sidebar-backdrop" type="button" aria-label="Cerrar menú lateral"></button>
+    <aside class="vet-sidebar" id="panel-sidebar" aria-label="Menú veterinario">
+        <a class="vet-sidebar-brand" href="Panel_veterinaria.html">
+            <img src="estilos/logo.png" alt="">
+            <span>HelpPets</span>
+        </a>
+        <p class="sidebar-heading">Atención veterinaria</p>
+        <nav class="vet-side-nav">
+            <a href="#agenda" class="vet-side-link" aria-current="page">Agenda de atención</a>
+            <a href="#historial" class="vet-side-link">Historial previo</a>
+            <a href="logout.php" class="vet-side-link logout-link">Cerrar sesión</a>
+        </nav>
+    </aside>
+<main class="vet-content">
+    <section id="agenda" class="vet-card">
     <h2>Agenda de atención</h2>
     <select aria-label="Filtrar citas">
         <option>Filtrar por Fecha</option>
@@ -53,7 +67,7 @@
         </tbody>
     </table>
     </section>
-    <section>
+    <section id="historial" class="vet-card">
     <h3>Buscar historial previo:</h3>
     <form>
         <label for="documento">Ingresa el documento del propietario para consultar historial clínico de la mascota:</label>
@@ -62,13 +76,63 @@
     </form>
     </section>
 </main>
+</div>
 
 <footer>
     <p>Contacto: info@veterinaria.com | Teléfono: 123-456-7890</p>
 </footer>
 
+<script>
+    const sidebarToggle = document.querySelector(".sidebar-toggle");
+    const sidebarBackdrop = document.querySelector(".sidebar-backdrop");
+    const viewLinks = Array.from(document.querySelectorAll(".vet-side-link[href^='#']"));
+    const contentSections = Array.from(document.querySelectorAll(".vet-content > .vet-card"));
 
+    viewLinks.forEach(function (link) {
+        link.addEventListener("click", function (event) {
+            event.preventDefault();
+            const target = document.querySelector(link.getAttribute("href"));
+            if (!target) {
+                return;
+            }
 
+            contentSections.forEach(function (section) {
+                section.hidden = section !== target;
+            });
+            viewLinks.forEach(function (viewLink) {
+                if (viewLink === link) {
+                    viewLink.setAttribute("aria-current", "page");
+                } else {
+                    viewLink.removeAttribute("aria-current");
+                }
+            });
+            if (window.matchMedia("(max-width: 760px)").matches) {
+                setSidebarCollapsed(true);
+            }
+        });
+    });
 
+    function setSidebarCollapsed(collapsed) {
+        document.body.classList.toggle("sidebar-collapsed", collapsed);
+        sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+        sidebarToggle.setAttribute("aria-label", collapsed ? "Mostrar menú lateral" : "Ocultar menú lateral");
+    }
+
+    if (window.matchMedia("(max-width: 760px)").matches) {
+        setSidebarCollapsed(true);
+    }
+
+    sidebarToggle.addEventListener("click", function () {
+        setSidebarCollapsed(!document.body.classList.contains("sidebar-collapsed"));
+    });
+    sidebarBackdrop.addEventListener("click", function () {
+        setSidebarCollapsed(true);
+    });
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            setSidebarCollapsed(true);
+        }
+    });
+</script>
 </body>
 </html>

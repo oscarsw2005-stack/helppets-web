@@ -7,96 +7,163 @@
     <link rel="stylesheet" href="estilos/historial_clinico.css">
 </head>
 <body class="bg-pattern">
-
-    <!-- Contenedor principal estilo ventana de navegador -->
     <div class="web-page-container">
-
-        <!-- Barra de Dirección de Navegador simulada -->
-        <div class="browser-address-bar">
-            <span class="browser-dots"></span>
-            <span class="browser-url">https://historialcitas.com</span>
-        </div>
-
-        <!-- Cabecera superior con el Botón "Volver al panel" -->
-        <div class="top-action-bar">
-            <a href="panel_cliente.php" class="btn-volver-panel">Volver al panel</a>
-        </div>
-
-        <!-- Título principal -->
-        <header class="title-bar">
-            <h1 class="main-title">HISTORIAL CLINICO</h1>
+        <header class="top-bar history-header">
+            <div class="history-heading">
+                <span class="history-eyebrow">HELP PETS</span>
+                <h1 class="main-title">Historial clínico</h1>
+                <p>Consulta las citas y la información registrada para tus mascotas.</p>
+            </div>
+            <a href="panel_cliente.php" class="history-back-link">Volver al panel</a>
         </header>
 
-        <!-- Contenido principal con la tabla de historial -->
         <main class="main-content">
             <div class="table-container">
                 <table class="clinical-table">
                     <thead>
                         <tr>
-                            <th>
-                                MASCOTA 
-                                <select class="filter-select" aria-label="Filtrar por Mascota">
-                                    <option value="">▼</option>
-                                    <option value="toby">Toby</option>
-                                    <option value="firulais">Firulais</option>
-                                </select>
-                            </th>
-                            <th>
-                                FECHA 
-                                <select class="filter-select" aria-label="Filtrar por Fecha">
-                                    <option value="">▼</option>
-                                    <option value="recientes">Más recientes</option>
-                                    <option value="antiguas">Más antiguas</option>
-                                </select>
-                            </th>
-                            <th>
-                                receta y cuidados 
-                                <select class="filter-select" aria-label="Filtrar por Receta y cuidados">
-                                    <option value="">▼</option>
-                                    <option value="antibiotico">Antibiótico</option>
-                                    <option value="reposo">Reposo</option>
-                                </select>
-                            </th>
-                            <th>
-                                Vacunas y desparasitantes 
-                                <select class="filter-select" aria-label="Filtrar por Vacunas y desparasitantes">
-                                    <option value="">▼</option>
-                                    <option value="rabia">Rabia</option>
-                                    <option value="triple">Triple</option>
-                                </select>
-                            </th>
-                            <th>
-                                Veterinario 
-                                <select class="filter-select" aria-label="Filtrar por Veterinario">
-                                    <option value="">▼</option>
-                                    <option value="carlos">Dr. Carlos Gómez</option>
-                                    <option value="maria">Dra. María López</option>
-                                </select>
-                            </th>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Motivo de la consulta</th>
+                            <th scope="col">Diagnóstico</th>
+                            <th scope="col">Tratamiento</th>
+                            <th scope="col">Próxima cita</th>
+                            <th scope="col">Detalle</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr>
-                            <td class="data-sample">nombre, edad, raza, peso</td>
-                            <td class="data-sample">dia/mes/año HORA</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
+                    <tbody id="appointment-history">
+                        <tr class="empty-row">
+                            <td colspan="6">
+                                <div class="empty-state">
+                                    <span class="empty-state-icon" aria-hidden="true">…</span>
+                                    <h2>Cargando historial</h2>
+                                    <p>Estamos consultando las citas de tus mascotas.</p>
+                                </div>
+                            </td>
                         </tr>
-                        <!-- Filas de relleno vacías para imitar el diseño de wireframe -->
-                        <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-                        <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-                        <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-                        <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-                        <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-                        <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-                        <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
                     </tbody>
                 </table>
             </div>
         </main>
-
     </div>
 
+    <script>
+        const historyBody = document.getElementById("appointment-history");
+
+        function escapeText(value) {
+            return String(value ?? "");
+        }
+
+        function formatDate(value) {
+            if (!value) {
+                return "—";
+            }
+
+            const [date, time = ""] = value.split(" ");
+            const [year, month, day] = date.split("-");
+            return `${day}/${month}/${year}${time ? ` ${time.slice(0, 5)}` : ""}`;
+        }
+
+        function showMessage(title, message) {
+            historyBody.innerHTML = `
+                <tr class="empty-row">
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <span class="empty-state-icon" aria-hidden="true">!</span>
+                            <h2>${title}</h2>
+                            <p>${message}</p>
+                        </div>
+                    </td>
+                </tr>`;
+        }
+
+        function renderAppointments(appointments) {
+            if (appointments.length === 0) {
+                showMessage("Sin citas registradas", "Cuando solicites una cita, aparecerá aquí junto con su estado.");
+                return;
+            }
+
+            historyBody.replaceChildren();
+
+            appointments.forEach(function (appointment) {
+                const detailId = `appointment-detail-${Number(appointment.idcita)}`;
+                const row = document.createElement("tr");
+                const treatment = appointment.tratamiento
+                    || (appointment.estado === "Solicitada" ? "Pendiente de atención" : "Sin tratamiento registrado");
+                const cells = [
+                    formatDate(appointment.fecha_hora),
+                    appointment.motivo || "Sin motivo especificado",
+                    appointment.diagnostico || "Sin diagnóstico registrado",
+                    treatment,
+                    formatDate(appointment.proxima_cita)
+                ];
+
+                cells.forEach(function (value) {
+                    const cell = document.createElement("td");
+                    cell.textContent = escapeText(value);
+                    row.appendChild(cell);
+                });
+
+                const detailCell = document.createElement("td");
+                const detailButton = document.createElement("button");
+                detailButton.type = "button";
+                detailButton.className = "history-back-link";
+                detailButton.textContent = "Ver detalle";
+                detailButton.setAttribute("aria-expanded", "false");
+                detailButton.setAttribute("aria-controls", detailId);
+                detailCell.appendChild(detailButton);
+                row.appendChild(detailCell);
+                historyBody.appendChild(row);
+
+                const detailRow = document.createElement("tr");
+                detailRow.className = "appointment-detail-row";
+                detailRow.hidden = true;
+                detailRow.id = detailId;
+                const detailContent = document.createElement("td");
+                detailContent.colSpan = 6;
+                const detail = document.createElement("div");
+                detail.className = "appointment-detail";
+                const service = appointment.tipo_servicio === "peluqueria" ? "Peluquería" : "Médico";
+                const detailLines = [
+                    ["Mascota", appointment.nombre_mascota],
+                    ["Servicio", service],
+                    ["Estado", appointment.estado || "Sin estado"],
+                    ["Veterinario", appointment.medico_tratante || "Sin asignar"],
+                    ["Vacunas y desparasitantes", appointment.vacunas_desparasitantes || "Sin información registrada"]
+                ];
+
+                detailLines.forEach(function ([label, value]) {
+                    const paragraph = document.createElement("p");
+                    const strong = document.createElement("strong");
+                    strong.textContent = `${label}: `;
+                    paragraph.append(strong, document.createTextNode(escapeText(value)));
+                    detail.appendChild(paragraph);
+                });
+
+                detailContent.appendChild(detail);
+                detailRow.appendChild(detailContent);
+                historyBody.appendChild(detailRow);
+
+                detailButton.addEventListener("click", function () {
+                    const expanded = detailButton.getAttribute("aria-expanded") === "true";
+                    detailRow.hidden = expanded;
+                    detailButton.setAttribute("aria-expanded", String(!expanded));
+                    detailButton.textContent = expanded ? "Ver detalle" : "Ocultar detalle";
+                });
+            });
+        }
+
+        fetch("historial_clinico.php?formato=json", { headers: { "Accept": "application/json" } })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error("No fue posible consultar el historial.");
+                }
+                return response.json();
+            })
+            .then(renderAppointments)
+            .catch(function (error) {
+                console.error(error);
+                showMessage("No se pudo cargar el historial", "Intenta actualizar la página o volver a iniciar sesión.");
+            });
+    </script>
 </body>
 </html>
