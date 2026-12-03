@@ -2,18 +2,25 @@
 require_once "conexion_bd.php";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $documento  = trim($_POST["documento"] ?? "");
-    $nombre     = trim($_POST["nombre"] ?? "");
-    if ($nombre === "") {
-        $nombre = trim(($_POST["nombres"] ?? "") . " " . ($_POST["apellidos"] ?? ""));
-    }
-    $correo     = trim($_POST["correo"] ?? "");
-    $telefono   = trim($_POST["telefono"] ?? "");
-    $direccion  = trim($_POST["direccion"] ?? "");
-    $contrasena = $_POST["contrasena"] ?? "";
-    $rol_id_rol = 4; // Cliente
+    // Leer campos de texto sin aceptar arreglos u otros tipos inesperados del POST.
+    $leerTexto = static function (string $campo): string {
+        $valor = $_POST[$campo] ?? "";
+        return is_string($valor) ? trim($valor) : "";
+    };
 
-    $confirmar_contrasena = $_POST["confirmar_contrasena"] ?? "";
+    $documento  = $leerTexto("documento");
+    $nombre     = $leerTexto("nombre");
+    if ($nombre === "") {
+        $nombre = trim($leerTexto("nombres") . " " . $leerTexto("apellidos"));
+    }
+    $correo     = $leerTexto("correo");
+    $telefono   = $leerTexto("telefono");
+    $direccion  = $leerTexto("direccion");
+    $contrasenaEnviada = $_POST["contrasena"] ?? "";
+    $contrasena = is_string($contrasenaEnviada) ? $contrasenaEnviada : "";
+
+    $confirmarEnviada = $_POST["confirmar_contrasena"] ?? "";
+    $confirmar_contrasena = is_string($confirmarEnviada) ? $confirmarEnviada : "";
     if (
         $documento === "" || $nombre === "" || $correo === "" || $telefono === ""
         || $direccion === "" || $contrasena === ""
@@ -42,9 +49,28 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
     $stmt_check->close();
 
-    // Guardar contraseña encriptada (COLUMNA VARCHAR(255))
+    // Asignar siempre el rol Cliente desde el servidor; el formulario no puede elegir otro rol.
+    $stmt_rol = $conexion->prepare(
+        "SELECT id_rol FROM rol WHERE LOWER(nombre_rol) = 'cliente' LIMIT 1"
+    );
+    if (!$stmt_rol || !$stmt_rol->execute()) {
+        if ($stmt_rol) {
+            $stmt_rol->close();
+        }
+        die("No fue posible verificar el rol de cliente.");
+    }
+
+    $rol_cliente = $stmt_rol->get_result()->fetch_assoc();
+    $stmt_rol->close();
+    if (!$rol_cliente) {
+        die("El rol de cliente no está configurado.");
+    }
+    $rol_id_rol = (int) $rol_cliente["id_rol"];
+
+    // Guardar la contraseña como hash compatible con la columna contrasena VARCHAR(255).
     $hash = password_hash($contrasena, PASSWORD_DEFAULT);
 
+    // Crear el usuario y su perfil de cliente en una sola transacción.
     $conexion->begin_transaction();
     $stmt = $conexion->prepare(
         "INSERT INTO usuario (nombre, documento, telefono, correo, direccion, contrasena, rol_id_rol)

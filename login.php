@@ -4,8 +4,10 @@ session_start();
 
 require_once __DIR__ . '/conexion_bd.php';
 
-$documento = trim($_POST['documento'] ?? '');
-$contrasena = $_POST['password'] ?? '';
+$documentoEnviado = $_POST['documento'] ?? '';
+$contrasenaEnviada = $_POST['password'] ?? '';
+$documento = is_string($documentoEnviado) ? trim($documentoEnviado) : '';
+$contrasena = is_string($contrasenaEnviada) ? $contrasenaEnviada : '';
 
 $mensaje = '';
 $codigoEstado = 400;
@@ -83,33 +85,29 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || $documento === '' || $contrasena ==
                     $_SESSION['id_cliente'] = (int) $usuario['idCliente'];
                 }
 
-                $rolId = (int) $usuario['rol_id_rol'];
                 $nombreRol = trim((string) $usuario['nombre_rol']);
+                // El panel se determina por el nombre del rol guardado en la base de datos.
+                switch (strtolower($nombreRol)) {
+                    case 'cliente':
+                        if (empty($usuario['idCliente'])) {
+                            $codigoEstado = 403;
+                            $mensaje = 'Tu cuenta de cliente todavía no tiene un perfil habilitado.';
+                            break;
+                        }
 
-                $esCliente = $rolId === 4
-                    || !empty($usuario['idCliente'])
-                    || strcasecmp($nombreRol, 'Cliente') === 0;
+                        $_SESSION['rol'] = 'Cliente';
+                        header('Location: panel_cliente.php');
+                        exit;
 
-                if ($esCliente) {
-
-                    $_SESSION['rol'] = 'Cliente';
-                    header('Location: panel_cliente.php');
-                    exit;
-
-                }
-
-                // Redirección según el rol
-                switch ($rolId) {
-
-                    case 1:
+                    case 'administrador':
                         header('Location: opciones_administrador.html');
                         exit;
 
-                    case 2:
+                    case 'recepcionista':
                         header('Location: panel_control.html');
                         exit;
 
-                    case 3:
+                    case 'veterinario':
                         header('Location: Panel_veterinaria.html');
                         exit;
 
@@ -153,7 +151,7 @@ http_response_code($codigoEstado);
 
                 <div class="links-group">
                     <a href="index.html">Volver a intentar</a>
-                    <a href="registro.html">Registrarme</a>
+                    <a href="registrar_usuario.html">Crear cuenta de cliente</a>
                 </div>
 
             </div>

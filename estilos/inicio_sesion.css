@@ -6,10 +6,42 @@ body {
 }
 
 .header-banner {
+    position: relative;
     width: 100%;
     padding: 20px clamp(20px, 5vw, 48px);
     color: #fff;
     background: linear-gradient(115deg, #073e9d 0%, #0756c7 58%, #08aabe 100%);
+}
+
+.home-button {
+    position: absolute;
+    top: 50%;
+    right: clamp(20px, 5vw, 48px);
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    border-radius: 12px;
+    transform: translateY(-50%);
+    transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.home-button:hover {
+    background: rgba(255, 255, 255, 0.24);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+}
+
+.home-button svg {
+    width: 20px;
+    height: 20px;
+}
+
+.home-button:focus-visible {
+    outline: 3px solid #9be7ff;
+    outline-offset: 3px;
 }
 
 .header-content {
@@ -80,6 +112,14 @@ body {
     color: var(--color-ink);
     font-size: 22px;
     font-weight: 750;
+    text-align: center;
+}
+
+.login-context {
+    margin: -14px 0 22px;
+    color: #526b8b;
+    font-size: 13px;
+    line-height: 1.5;
     text-align: center;
 }
 

@@ -2,72 +2,15 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="0; url=solicitud_cita.php">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HelpPets - Solicitud de Cita</title>
-    <link rel="stylesheet" href="estilos/solicitud_cita.css">
+    <title>Solicitud de cita - HelpPets</title>
 </head>
-<body class="bg-pattern">
-
-    <!-- Contenedor principal estilo ventana de navegador -->
-    <div class="web-page-container">
-
-        <!-- Franja Superior Azul ("Solicitud de cita") -->
-        <header class="top-bar">
-            <h1 class="options-title">Solicitud de cita</h1>
-        </header>
-
-        <!-- Cuerpo central con el formulario de solicitud -->
-        <main class="main-content">
-            <div class="form-card-container">
-                
-                <form action="solicitud_cita_mensaje.html" method="POST">
-                    
-                    <!-- Campo Mascota (Obligatorio) -->
-                    <div class="form-row">
-                        <label for="mascota">MASCOTA:</label>
-                        <select id="mascota" name="mascota" class="form-select" required>
-                            <option value="">Seleccione mascota</option>
-                            <option value="toby">Toby</option>
-                            <option value="firulais">Firulais</option>
-                        </select>
-                    </div>
-
-                    <!-- Tipo de Servicio (Botones de opción / radio obligatorios) -->
-                    <div class="form-row">
-                        <label>TIPO DE<br>SERVICIO:</label>
-                        <div class="service-radio-group">
-                            <label class="radio-btn-label">
-                                <input type="radio" name="tipo_servicio" value="medico" required> 
-                                <span>medico</span>
-                            </label>
-                            <label class="radio-btn-label">
-                                <input type="radio" name="tipo_servicio" value="peluqueria" required> 
-                                <span>peluqueria</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Fecha / Horarios configurados por el administrador (Obligatorio) -->
-                    <div class="form-row">
-                        <label for="fecha">FECHA<br>(DIA / MES/AÑO Y HORA):</label>
-                        <select id="fecha" name="fecha" class="form-select" required>
-                            <option value="">Seleccione horario</option>
-                            <option value="slot1">07/10/2026 - 10:00 AM</option>
-                            <option value="slot2">08/10/2026 - 02:00 PM</option>
-                        </select>
-                    </div>
-
-                    <!-- Botón Enviar -->
-                    <div class="button-container">
-                        <button type="submit" class="btn-submit">ENVIAR</button>
-                        <a href="panel_cliente.php" class="btn-panel-back">Volver al panel cliente</a>
-                    </div>
-
-                </form>
-            </div>
-        </main>
-
-    </div>
-
+<body>
+    <p>Redirigiendo al formulario de solicitud de cita...</p>
+    <script>
+        window.location.replace("solicitud_cita.php");
+    </script>
+    <a href="solicitud_cita.php">Continuar a solicitud de cita</a>
 </body>
 </html>

@@ -11,6 +11,14 @@
     text-align: center;
 }
 
+.registration-note {
+    margin: -10px 0 18px;
+    color: #526579;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    text-align: center;
+}
+
 .registration-card .grupo-campo {
     margin-bottom: 14px;
 }

@@ -38,32 +38,69 @@ if (
     die("Completa todos los campos obligatorios de la mascota.");
 }
 
+$stmt_raza = $conexion->prepare(
+    "SELECT r.idraza
+     FROM raza r
+     JOIN especie e ON e.idespecie = r.especie_idespecie
+     WHERE r.nombre_raza = ? AND e.nombre_especie = ?
+     LIMIT 1"
+);
+if (!$stmt_raza) {
+    die("Error al validar la raza: " . $conexion->error);
+}
+$stmt_raza->bind_param("ss", $raza, $especie);
+$stmt_raza->execute();
+$stmt_raza->bind_result($id_raza);
+$raza_encontrada = $stmt_raza->fetch();
+$stmt_raza->close();
+
+if (!$raza_encontrada) {
+    die("La raza seleccionada no corresponde a la especie indicada.");
+}
+
 // 2. Si datos extra viene vacío, guardamos NULL en la base de datos
 if ($datosExtra === "") {
     $datosExtra = null;
 }
 
-// 3. INSERT: cada dato va en su propia columna
-$sql = "INSERT INTO mascota (nombre, raza, especie, sexo, peso, observaciones, datos_extra, Cliente_idCliente)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-$stmt = $conexion->prepare($sql);
+$columnas_resultado = $conexion->query("SHOW COLUMNS FROM mascota");
+if (!$columnas_resultado) {
+    die("Error al consultar el esquema de mascotas: " . $conexion->error);
+}
+$columnas_mascota = array_column($columnas_resultado->fetch_all(MYSQLI_ASSOC), "Field");
+$columnas_resultado->free();
 
-if (!$stmt) {
-    die("Error al preparar la consulta: " . $conexion->error);
+if (in_array("raza_idraza", $columnas_mascota, true)) {
+    $sql = "INSERT INTO mascota (nombre, sexo, peso, observaciones, datos_extra, raza_idraza, Cliente_idCliente)
+            VALUES (?, ?, ?, ?, ?, ?, ?)";
+    $stmt = $conexion->prepare($sql);
+    if (!$stmt) {
+        die("Error al preparar la consulta: " . $conexion->error);
+    }
+    $stmt->bind_param("ssdssii", $nombre, $sexo, $peso, $descripcion, $datosExtra, $id_raza, $cliente);
+} elseif (
+    in_array("raza", $columnas_mascota, true)
+    && in_array("especie", $columnas_mascota, true)
+) {
+    $sql = "INSERT INTO mascota (nombre, raza, especie, sexo, peso, observaciones, datos_extra, Cliente_idCliente)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+    $stmt = $conexion->prepare($sql);
+    if (!$stmt) {
+        die("Error al preparar la consulta: " . $conexion->error);
+    }
+    $stmt->bind_param("ssssdssi", $nombre, $raza, $especie, $sexo, $peso, $descripcion, $datosExtra, $cliente);
+} else {
+    die("El esquema actual de mascotas no contiene las columnas esperadas.");
 }
 
-$stmt->bind_param("ssssdssi", $nombre, $raza, $especie, $sexo, $peso, $descripcion, $datosExtra, $cliente);
-
-// 4. Ejecutar
 if ($stmt->execute()) {
-    header("Location: registro_mascota_exitoso.html");
-    exit;
-} else {
-    $error = $stmt->error;
     $stmt->close();
     $conexion->close();
-    die("Error al registrar la mascota: " . $error);
+    header("Location: registro_mascota_exitoso.html");
+    exit;
 }
 
+$error = $stmt->error;
 $stmt->close();
 $conexion->close();
+die("Error al registrar la mascota: " . $error);

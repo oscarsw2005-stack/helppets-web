@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HelpPets - Registrar Usuario</title>
+    <title>HelpPets - Crear cuenta de cliente</title>
     <link rel="stylesheet" href="estilos/estilo_usuario.css">
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
@@ -12,7 +12,7 @@
     <header class="navbar">
         <div class="navbar-brand">
             <i data-lucide="star" class="navbar-icon"></i>
-            <span>Registrar Usuario</span>
+            <span>Crear cuenta de cliente</span>
         </div>
     </header>
 
@@ -24,10 +24,11 @@
         </section>
 
         <section class="options-section registration-card">
-            <h2>Registrar Usuario</h2>
+            <h2>Crear cuenta de cliente</h2>
+            <p class="registration-note">Esta cuenta tendrá el rol Cliente y podrá solicitar citas para sus mascotas.</p>
 
             <form action="./registrar_usuario.php" method="POST">
-                
+
                 <div class="grupo-campo">
                     <label for="documento">Documento:</label>
                     <input type="text" id="documento" name="documento" maxlength="20" placeholder="Ingresa tu documento" required>
@@ -63,7 +64,7 @@
                 </div>
 
                 <button type="submit" class="option-btn registration-submit">Registrarse</button>
-                
+
             </form>
         </section>
     </main>
