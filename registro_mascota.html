@@ -24,7 +24,6 @@
                 
                
                 <form action="guardar_mascota.php" method="POST">
-                    <input type="hidden" name="cliente" value="1">
                    
                     <div class="form-group">
                         <label for="nombre">Nombre:</label>
@@ -34,11 +33,11 @@
                         <label for="raza">Raza:</label>
                         <select id="raza" name="raza" class="form-select" required>
                             <option value="">Seleccione una raza...</option>
-                            <option value="1">Criollo / Mestizo</option>
-                            <option value="4">Labrador</option>
-                            <option value="5">Poodle</option>
-                            <option value="2">Siamés</option>
-                            <option value="3">Persa</option>
+                            <option value="Criollo">Criollo / Mestizo</option>
+                            <option value="Labrador">Labrador</option>
+                            <option value="Poodle">Poodle</option>
+                            <option value="Siamés">Siamés</option>
+                            <option value="Persa">Persa</option>
                         </select>
                     </div>
 
@@ -49,8 +48,8 @@
                         <label for="especie">Especie:</label>
                         <select id="especie" name="especie" class="form-select" required>
                             <option value="">Seleccione una especie...</option>
-                            <option value="canino">Canino</option>
-                            <option value="felino">Felino</option>
+                            <option value="Canino">Canino</option>
+                            <option value="Felino">Felino</option>
                         </select>
                     </div>
 

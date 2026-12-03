@@ -42,7 +42,7 @@ if (
                     <span>Solicitar cita</span>
                 </a>
 
-                <a href="historial_clinico.html" class="option-btn">
+                <a href="historial_clinico.php" class="option-btn">
                     <i data-lucide="paw-print" class="btn-icon"></i>
                     <span>HISTORIAL CLINICO</span>
                 </a>
@@ -57,15 +57,13 @@ if (
                     <span>Registrar mascota</span>
                 </a>
 
-                    <a href="index.html" class="btn-option btn-red">
-                        <i data-lucide="lock" class="btn-icon"></i>
-                        <span>Cerrar sesión</span>
-                    </a>
-
-                </div>
-
-            </div>
-        </main>
+                <a href="logout.php" class="btn-option btn-red">
+                    <i data-lucide="lock" class="btn-icon"></i>
+                    <span>Cerrar sesión</span>
+                </a>
+            </nav>
+        </section>
+    </main>
 
     <footer class="footer">
         <p>Contacto: info@veterinaria.com | Teléfono: 123-456-7890</p>

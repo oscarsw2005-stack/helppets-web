@@ -1,8 +1,15 @@
 <?php
 require "conexion_bd.php";
 
-// Temporal: con login, este número saldrá del usuario que inició sesión
-$idCliente = 1;
+session_start();
+if (
+    empty($_SESSION['id_cliente'])
+    || ($_SESSION['rol'] ?? '') !== 'Cliente'
+) {
+    header('Location: index.html');
+    exit;
+}
+$idCliente = (int) $_SESSION['id_cliente'];
 
 // 1. Filtros que llegan por la URL
 $filtroMascota = isset($_GET['mascota']) ? (int) $_GET['mascota'] : 0;
@@ -29,14 +36,13 @@ $sql = "SELECT
             c.fecha_hora AS fecha_cita,
             m.nombre AS nombre_mascota,
             m.peso,
-            raz.nombre_raza,
+            m.raza AS nombre_raza,
             u_vet.nombre AS medico_tratante,
             h.receta_cuidados,
             h.vacunas_desparasitantes
         FROM Historial_Medico h
         JOIN cita c ON h.cita_idcita = c.idcita
         JOIN mascota m ON c.mascota_idmascota = m.idmascota
-        JOIN raza raz ON m.raza_idraza = raz.idraza
         JOIN veterinario v ON h.veterinario_idveterinario = v.idveterinario
         JOIN usuario u_vet ON v.usuario_id_usuario = u_vet.id_usuario
         WHERE m.Cliente_idCliente = ?";
