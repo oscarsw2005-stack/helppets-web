@@ -1,90 +1,164 @@
+
 <?php
 session_start();
-require_once "conexion_bd.php";
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: index.html");
-    exit;
-}
+require_once __DIR__ . '/conexion_bd.php';
 
-$documento  = trim($_POST["documento"] ?? "");
-$contrasena = $_POST["password"] ?? "";
+$documento = trim($_POST['documento'] ?? '');
+$contrasena = $_POST['password'] ?? '';
 
-if ($documento === "" || $contrasena === "") {
-    die("Por favor ingresa tu documento y contraseña.");
-}
+$mensaje = '';
+$codigoEstado = 400;
 
-// Busca el usuario y el nombre de su rol
-$sql = "SELECT u.id_usuario, u.nombre, u.documento, u.correo, u.telefono, u.direccion, u.contrasena, u.rol_id_rol, r.nombre_rol
-        FROM usuario u
-        INNER JOIN rol r ON u.rol_id_rol = r.id_rol
-        WHERE u.documento = ?
-        LIMIT 1";
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || $documento === '' || $contrasena === '') {
+    $mensaje = 'Ingresa tu documento y contraseña para iniciar sesión.';
+} else {
 
-$stmt = $conexion->prepare($sql);
-if (!$stmt) {
-    die("Error al preparar la consulta: " . $conexion->error);
-}
+    $sql = "SELECT
+                u.id_usuario,
+                u.nombre,
+                u.documento,
+                u.correo,
+                u.telefono,
+                u.direccion,
+                u.contrasena,
+                u.rol_id_rol,
+                r.nombre_rol,
+                c.idCliente
+            FROM usuario u
+            LEFT JOIN rol r ON u.rol_id_rol = r.id_rol
+            LEFT JOIN cliente c ON c.usuario_id_usuario = u.id_usuario
+            WHERE TRIM(u.documento) = ?
+            LIMIT 1";
 
-$stmt->bind_param("s", $documento);
-$stmt->execute();
-$resultado = $stmt->get_result();
+    $stmt = $conexion->prepare($sql);
 
-if ($resultado->num_rows === 0) {
-    $stmt->close();
-    $conexion->close();
-    die("Documento o contraseña incorrectos.");
-}
+    if (!$stmt) {
+        $mensaje = 'No fue posible procesar el inicio de sesión.';
+        $codigoEstado = 500;
+    } else {
 
-$usuario = $resultado->fetch_assoc();
-$stmt->close();
+        $stmt->bind_param('s', $documento);
+        $stmt->execute();
 
-// Valida contraseñas encriptadas (password_hash) y también texto plano (ej. '123456' de prueba)
-$pass_bd = (string) $usuario["contrasena"];
-$password_valida = password_verify($contrasena, $pass_bd) || hash_equals($pass_bd, $contrasena);
+        $resultado = $stmt->get_result();
+        $usuario = $resultado->fetch_assoc();
 
-if (!$password_valida) {
-    $conexion->close();
-    die("Documento o contraseña incorrectos.");
-}
+        $stmt->close();
 
-// Guarda los datos clave en la sesión
-$_SESSION["id_usuario"] = (int) $usuario["id_usuario"];
-$_SESSION["nombre"]     = $usuario["nombre"];
-$_SESSION["documento"]  = $usuario["documento"];
-$_SESSION["rol_id"]     = (int) $usuario["rol_id_rol"];
-$_SESSION["rol_nombre"] = $usuario["nombre_rol"];
+        if (!$usuario) {
 
-// Si es Cliente (rol 4), guarda también su idCliente para facilitar otros módulos
-if ((int) $usuario["rol_id_rol"] === 4) {
-    $stmt_cli = $conexion->prepare("SELECT idCliente FROM cliente WHERE usuario_id_usuario = ? LIMIT 1");
-    if ($stmt_cli) {
-        $stmt_cli->bind_param("i", $_SESSION["id_usuario"]);
-        $stmt_cli->execute();
-        $res_cli = $stmt_cli->get_result();
-        if ($fila_cli = $res_cli->fetch_assoc()) {
-            $_SESSION["id_cliente"] = (int) $fila_cli["idCliente"];
+            $codigoEstado = 404;
+            $mensaje = 'No encontramos ese documento. Verifica tus datos o regístrate.';
+
+        } else {
+
+            $pass_bd = (string) $usuario['contrasena'];
+
+            $password_valida =
+                password_verify($contrasena, $pass_bd)
+                || hash_equals($pass_bd, $contrasena);
+
+            if (!$password_valida) {
+
+                $codigoEstado = 401;
+                $mensaje = 'La contraseña no es correcta. Verifícala e inténtalo de nuevo.';
+
+            } else {
+
+                session_regenerate_id(true);
+
+                // Información general del usuario
+                $_SESSION['id_usuario'] = (int) $usuario['id_usuario'];
+                $_SESSION['nombre'] = $usuario['nombre'];
+                $_SESSION['documento'] = $usuario['documento'];
+                $_SESSION['rol_id'] = (int) $usuario['rol_id_rol'];
+                $_SESSION['rol_nombre'] = $usuario['nombre_rol'];
+
+                // Compatibilidad con los módulos que utilizan estas variables
+                $_SESSION['rol'] = $usuario['nombre_rol'];
+
+                // Identificación del cliente
+                if (!empty($usuario['idCliente'])) {
+                    $_SESSION['id_cliente'] = (int) $usuario['idCliente'];
+                }
+
+                $rolId = (int) $usuario['rol_id_rol'];
+                $nombreRol = trim((string) $usuario['nombre_rol']);
+
+                $esCliente = $rolId === 4
+                    || !empty($usuario['idCliente'])
+                    || strcasecmp($nombreRol, 'Cliente') === 0;
+
+                if ($esCliente) {
+
+                    $_SESSION['rol'] = 'Cliente';
+                    header('Location: panel_cliente.php');
+                    exit;
+
+                }
+
+                // Redirección según el rol
+                switch ($rolId) {
+
+                    case 1:
+                        header('Location: opciones_administrador.html');
+                        exit;
+
+                    case 2:
+                        header('Location: panel_control.html');
+                        exit;
+
+                    case 3:
+                        header('Location: Panel_veterinaria.html');
+                        exit;
+
+                    default:
+                        $codigoEstado = 403;
+                        $mensaje = 'Tu cuenta no tiene un panel disponible en este momento.';
+                }
+            }
         }
-        $stmt_cli->close();
     }
 }
 
-$conexion->close();
+http_response_code($codigoEstado);
+?>
 
-// Redirección según el rol en la tabla `rol`
-switch ((int) $usuario["rol_id_rol"]) {
-    case 1: // Administrador
-        header("Location: opciones_administrador.html");
-        break;
-    case 2: // Recepcionista
-        header("Location: panel_control.html");
-        break;
-    case 3: // Veterinario
-        header("Location: Panel_veterinaria.html");
-        break;
-    case 4: // Cliente
-    default:
-        header("Location: panel_cliente.html");
-        break;
-}
-exit;
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Problema al iniciar sesión - Help Pets</title>
+    <link rel="stylesheet" href="estilos/inicio_sesion.css">
+</head>
+<body>
+
+    <header class="header-banner">
+        <div class="header-content">
+            <h1>Inicio de Sesión</h1>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <section class="login-card-container">
+            <div class="login-card">
+
+                <h2 class="card-title">No pudimos iniciar sesión</h2>
+
+                <p>
+                    <?= htmlspecialchars($mensaje, ENT_QUOTES, 'UTF-8') ?>
+                </p>
+
+                <div class="links-group">
+                    <a href="index.html">Volver a intentar</a>
+                    <a href="registro.html">Registrarme</a>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+</body>
+</html>

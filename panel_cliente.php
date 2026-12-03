@@ -1,3 +1,15 @@
+<?php
+session_start();
+
+if (
+    empty($_SESSION['id_usuario'])
+    || !isset($_SESSION['rol'])
+    || strcasecmp($_SESSION['rol'], 'Cliente') !== 0
+) {
+    header('Location: index.html');
+    exit;
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -45,13 +57,15 @@
                     <span>Registrar mascota</span>
                 </a>
 
-                <a href="logout.php" class="option-btn btn-logout">
-                    <i data-lucide="lock" class="btn-icon"></i>
-                    <span>Cerrar sesión</span>
-                </a>
-            </nav>
-        </section>
-    </main>
+                    <a href="index.html" class="btn-option btn-red">
+                        <i data-lucide="lock" class="btn-icon"></i>
+                        <span>Cerrar sesión</span>
+                    </a>
+
+                </div>
+
+            </div>
+        </main>
 
     <footer class="footer">
         <p>Contacto: info@veterinaria.com | Teléfono: 123-456-7890</p>
