@@ -31,7 +31,8 @@
     font-weight: 600;
 }
 
-.registration-card input {
+.registration-card input,
+.registration-card select {
     width: 100%;
     min-height: 44px;
     padding: 10px 12px;
@@ -47,9 +48,42 @@
     color: #8298b2;
 }
 
-.registration-card input:focus {
+.registration-card input:focus,
+.registration-card select:focus {
     border-color: #0077b6;
     box-shadow: 0 0 0 3px rgba(0, 119, 182, 0.15);
+}
+
+.registration-card [hidden] {
+    display: none !important;
+}
+
+.registration-card small {
+    display: block;
+    margin-top: 6px;
+    color: #526579;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.registration-feedback {
+    padding: 10px 12px;
+    margin: 0 0 16px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.registration-feedback-error {
+    color: #8d2632;
+    background: #fff0f1;
+    border: 1px solid #f2c7cc;
+}
+
+.registration-feedback-success {
+    color: #17613c;
+    background: #edfbf3;
+    border: 1px solid #bfe8cf;
 }
 
 .enlaces-extra {

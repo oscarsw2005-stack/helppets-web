@@ -57,6 +57,14 @@
           </div>
 
           <div class="form-group">
+            <label for="tipo_cuenta">Ingresar como:</label>
+            <select id="tipo_cuenta" name="tipo_cuenta" required>
+              <option value="cliente">Cliente</option>
+              <option value="colaborador">Colaborador</option>
+            </select>
+          </div>
+
+          <div class="form-group">
             <label for="password">Contraseña:</label>
             <input
               type="password"
@@ -68,8 +76,8 @@
           </div>
 
           <div class="links-group">
-            <a href="registrar_usuario.html" class="link-left">
-              Crear cuenta de cliente
+            <a href="registrar_usuario.php?tipo=cliente" class="link-left" id="registration-link">
+              Crear cuenta
             </a>
 
             <a href="validacion_cuenta.html" class="link-right">
@@ -97,9 +105,22 @@
 
   <script>
     lucide.createIcons();
-    if (new URLSearchParams(window.location.search).get("flujo") === "cita") {
-      document.getElementById("appointment-login-note").hidden = false;
+    const accountType = document.getElementById("tipo_cuenta");
+    const registrationLink = document.getElementById("registration-link");
+    const collaboratorOption = accountType.querySelector('option[value="colaborador"]');
+    const appointmentFlow = new URLSearchParams(window.location.search).get("flujo") === "cita";
+
+    function updateRegistrationLink() {
+      registrationLink.href = "registrar_usuario.php?tipo=" + accountType.value;
     }
+
+    accountType.addEventListener("change", updateRegistrationLink);
+    if (appointmentFlow) {
+      document.getElementById("appointment-login-note").hidden = false;
+      accountType.value = "cliente";
+      collaboratorOption.hidden = true;
+    }
+    updateRegistrationLink();
   </script>
 
 </body>
